@@ -1,0 +1,14 @@
+# dependencies and builds
+node_modules/
+dist/
+.next/
+out/
+# secrets and the live database (company data)
+.env
+.env.local
+*.sqlite
+*.sqlite-journal
+# misc
+*.log
+.DS_Store
+Thumbs.db

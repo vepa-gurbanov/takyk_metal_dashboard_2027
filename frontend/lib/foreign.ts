@@ -1,0 +1,1 @@
+export const F_STATUS_CLASS: Record<string, string> = { 'Taýýarlanýar': '', 'Sargyt edildi': 'wait', 'Önümçilikde': 'wait', 'Ýolda': 'wait', 'Gümrükde': 'wait', 'Geldi': 'ok', 'Paýlandy': 'ok', 'Ýatyryldy': 'bad' };
