@@ -11,7 +11,7 @@ const NAV: [string, string, string, string][] = [   // group, page, label, icon
   ['Hyzmatdaşlar', 'suppliers', 'Üpjünçiler', 'truck'], ['Hyzmatdaşlar', 'supplier-payments', 'Üpjünçi tölegleri', 'card'], ['Hyzmatdaşlar', 'clients', 'Müşderiler', 'users'], ['Hyzmatdaşlar', 'client-payments', 'Müşderi tölegleri', 'wallet'],
   ['Önümçilik', 'projects', 'Proýektler', 'briefcase'], ['Önümçilik', 'assets', 'Esbaplar', 'tool'],
   ['Işgärler', 'employees', 'Işgärler', 'user'], ['Işgärler', 'attendance', 'Işgärler tabeli', 'calendar'], ['Işgärler', 'meals', 'Nahar', 'food'],
-  ['Sazlamalar', 'workshops', 'Sehler (sahypalary)', 'factory'], ['Sazlamalar', 'users', 'Ulanyjylar', 'user'], ['Sazlamalar', 'roles', 'Rol we rugsatlar', 'shield'],
+  ['Sazlamalar', 'workshops', 'Sehler (sahypalary)', 'factory'], ['Sazlamalar', 'users', 'Ulanyjylar', 'user'], ['Sazlamalar', 'roles', 'Rol we rugsatlar', 'shield'], ['Sazlamalar', 'security', 'Howpsuzlyk', 'shield'],
 ];
 const ADMIN_ONLY = ['users', 'roles'];
 
@@ -24,7 +24,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, []);
   if (!ok) return null;
   const user = getUser();
-  const allowed = (p: string) => (ADMIN_ONLY.includes(p) ? user?.role === 'admin' : p === 'workshops' ? user?.role === 'admin' || can('workshops') : p === 'attendance' ? can('employees') : can(p));
+  const allowed = (p: string) => (ADMIN_ONLY.includes(p) ? user?.role === 'admin' : p === 'workshops' ? user?.role === 'admin' || can('workshops') : p === 'attendance' ? can('employees') : p === 'security' ? true : can(p));
   const items = NAV.filter(n => allowed(n[1]));
   const page = path.split('/')[1];
   if (page === 'dashboard' && !can('dashboard')) { if (typeof window !== 'undefined') router.replace(homePath()); return null; }

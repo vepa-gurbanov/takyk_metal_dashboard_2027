@@ -19,7 +19,7 @@ export class MoneyConfirmController {
   }
 }
 
-const safe = (u: User) => ({ id: u.id, username: u.username, fullName: u.fullName, role: u.role, roles: rolesOf(u), active: u.active });
+const safe = (u: User) => ({ id: u.id, username: u.username, fullName: u.fullName, role: u.role, roles: rolesOf(u), active: u.active, email: u.email || '', twoFactor: [u.totpSecret ? 'Programma' : '', u.email && u.emailVerified ? 'Gmail' : ''].filter(Boolean).join(' + ') || 'sazlanmadyk' });
 /** roles from the form: the list, and the main role (admin wins, else the first) */
 const pickRoles = (b: any, fallback: string) => { const rs = Array.from(new Set((Array.isArray(b.roles) ? b.roles : b.role ? [b.role] : [fallback]).map(String).filter(Boolean))) as string[]; if (!rs.length) rs.push(fallback); return { roles: rs, role: rs.includes('admin') ? 'admin' : rs[0] }; };
 @Controller('users')
@@ -30,7 +30,7 @@ export class UsersController {
   @Get() async list() { return (await this.repo.find({ order: { id: 'ASC' } })).map(safe); }
   @Post() async create(@Body() b: any) {
     if (!b.username || !b.password || !b.fullName) throw new BadRequestException('Ady, ulanyjy ady we parol gerek');
-    return safe(await this.repo.save(this.repo.create({ username: b.username.trim(), fullName: b.fullName, ...pickRoles(b, 'buyer'), active: b.active !== false, passwordHash: bcrypt.hashSync(b.password, 10) } as Partial<User>)));
+    return safe(await this.repo.save(this.repo.create({ username: b.username.trim(), fullName: b.fullName, email: (b.email || '').trim().toLowerCase() || null, emailVerified: !!b.email, ...pickRoles(b, 'buyer'), active: b.active !== false, passwordHash: bcrypt.hashSync(b.password, 10) } as Partial<User>)));
   }
   /** there must always be at least one active administrator */
   private async keepAdmin(id: number, role: string, active: boolean) {
@@ -45,9 +45,12 @@ export class UsersController {
     const d: any = {};
     for (const k of ['fullName', 'active', 'username']) if (b[k] !== undefined) d[k] = b[k];
     if (rr) Object.assign(d, rr);
+    if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); d.email = e || null; d.emailVerified = !!e; }   // an address typed by the admin is trusted
     if (b.password) d.passwordHash = bcrypt.hashSync(b.password, 10);
     await this.repo.update(+id, d); return safe(await this.repo.findOneBy({ id: +id }));
   }
+  /** lost phone / new phone: the user sets up his second step again at the next login */
+  @Post(':id/reset-2fa') async reset2fa(@Param('id') id: string) { await this.repo.update(+id, { totpSecret: null as any, totpPending: null as any, totpLastStep: null as any, backupCodes: null as any, emailVerified: false }); return safe((await this.repo.findOneBy({ id: +id }))!); }
   @Delete(':id') async remove(@Param('id') id: string) { await this.keepAdmin(+id, 'admin', false); await this.repo.update(+id, { active: false }); return { ok: true }; }
 }
 

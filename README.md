@@ -133,3 +133,14 @@ Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 - Täze rugsat **«Ylalaşyk bahalary»** (Rol we rugsatlar → «Görmek»): proýektiň ylalaşyk bahasy, müşderiden alnan töleg, müşderiden almaly, peýda (çaklama) we müşderi girdejisi. Bu rugsat ýok bolsa, bu maglumatlar serwerden hiç bir sahypa iberilmeýär (proýektler, proýekt sahypasy, seh sahypasy, hasabatlar, PDF/Excel).
 - **Buhgalter** roly: ylalaşyk bahalary, Müşderiler, Müşderi tölegleri, Kassalar, Daşary ýurt we Dolandyryş paneli ýapyk (bar bolan Buhgalter roly bir gezek awtomatik täzelendi; soňra admin üýtgedip biler).
 - Dolandyryş paneli rugsady ýok ulanyjy girende ilkinji rugsatly sahypasy açylýar.
+
+## Iki ädimli giriş (2026-12-22)
+- **Giriş:** 1) ulanyjy ady + parol, 2) 6 sanly kod: **Google Authenticator** ýa-da **Duo Mobile** programmasyndan, ýa-da **Gmail**-e gelen kod, ýa-da bir gezeklik **ätiýaçlyk kody**. Hemme ulanyjy üçin hökmany.
+- **Ilkinji giriş:** paroldan soň ulanyjy ikinji ädimi sazlaýar (QR kody skanirlemek ýa-da Gmail salgysyny kod bilen tassyklamak) we 8 sany ätiýaçlyk kodyny alýar.
+- **Howpsuzlyk** sahypasy (Sazlamalar → Howpsuzlyk): programmany täzeden sazlamak (täze telefon), Gmail üýtgetmek, täze ätiýaçlyk kodlary, paroly çalyşmak.
+- **Ulanyjylar:** Gmail sütüni (admin ýazan salgy tassyklanan hasaplanýar), «Ikinji ädim» ýagdaýy we 🛡 «2FA-ny täzele» (telefon ýitse: indiki girişde täzeden sazlar).
+- **Gmail-den kod ibermek:** `backend/.env` faýlyna goşuň: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=siziň@gmail.com`, `SMTP_PASS=` Google «App password» (Google hasaby → Security → 2-Step Verification → App passwords). Sazlanmasa, kod backend penjiresinde görkezilýär.
+- **Gyssagly ýagdaý:** `backend/.env` içinde `TWO_FACTOR=off` ikinji ädimi hemmeler üçin öçürýär (diňe serwer eýesi üçin).
+- Gorag: 8 nädogry synanyşykdan soň 15 minut garaşmaly; programma kody diňe bir gezek işleýär; e-poçta kody 10 minut işleýär.
+- `backend/.env` indi hakykatdan okalýar (öň okalmaýardy): `JWT_SECRET` üýtgese hemmeler täzeden girer.
+- Täze paketler: backend-de `npm install` işlediň (nodemailer, qrcode).

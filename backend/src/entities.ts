@@ -16,6 +16,16 @@ const Bool = (def = false) => Column({ type: 'boolean', default: def });
   @Column({ type: 'varchar', default: 'buyer' }) role: Role;                 // main role (kept for old code); all roles are in `roles`
   @Column({ type: 'simple-json', nullable: true }) roles: string[];       // one user, many roles
   @Bool(true) active: boolean;
+  // second login step (2FA): authenticator app (Google Authenticator / Duo Mobile) and/or a code sent to Gmail
+  @Str(true) email: string; @Bool(false) emailVerified: boolean;
+  @Str(true) totpSecret: string; @Str(true) totpPending: string; @Int(true) totpLastStep: number;
+  @Column({ type: 'simple-json', nullable: true }) backupCodes: string[];  // sha-256 of unused one-time backup codes
+}
+/** a code sent by e-mail: for logging in, or for confirming a new e-mail address */
+@Entity() export class LoginCode {
+  @PrimaryGeneratedColumn() id: number;
+  @Int() userId: number; @Str() purpose: string; @Str(true) email: string;
+  @Str() codeHash: string; @Num() expiresAt: number; @Num() sentAt: number; @Column({ type: 'integer', default: 0 }) tries: number;
 }
 @Entity() export class Workshop {
   @PrimaryGeneratedColumn() id: number;
@@ -275,4 +285,4 @@ const Bool = (def = false) => Column({ type: 'boolean', default: def });
   @PrimaryGeneratedColumn() id: number;
   @Column({ type: 'varchar', unique: true }) key: string; @Str(true) value: string;
 }
-export const ALL_ENTITIES = [MealProduct, MealDish, MealMenu, MealCount, MealDay, MealUse, MealSetting, EmployeeAdjust, ProjectTask, Expense, ForeignFactory, ForeignOrder, ForeignItem, ForeignPayment, ForeignAllocation, ForeignCashIn, ProjectStage, AppRole, Order, OrderItem, Receipt, ReceiptImage, Employee, Attendance, EmployeeAdvance, User, Workshop, Supplier, Client, Project, Item, Purchase, MoneyRequest, SupplierPayment, WorkshopPayment, ClientPayment, StockIssue, Asset];
+export const ALL_ENTITIES = [LoginCode, MealProduct, MealDish, MealMenu, MealCount, MealDay, MealUse, MealSetting, EmployeeAdjust, ProjectTask, Expense, ForeignFactory, ForeignOrder, ForeignItem, ForeignPayment, ForeignAllocation, ForeignCashIn, ProjectStage, AppRole, Order, OrderItem, Receipt, ReceiptImage, Employee, Attendance, EmployeeAdvance, User, Workshop, Supplier, Client, Project, Item, Purchase, MoneyRequest, SupplierPayment, WorkshopPayment, ClientPayment, StockIssue, Asset];

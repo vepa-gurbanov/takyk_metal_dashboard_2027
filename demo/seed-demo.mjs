@@ -1,5 +1,6 @@
 // Usage: node demo/seed-demo.mjs [API_URL] [ADMIN_USER] [ADMIN_PASSWORD]
 // WIPES all business data (keeps users + workshops) and loads fake data for 2025-2026.
+// Asks for the login code (2nd step) in this window.
 import { readFileSync } from 'node:fs';
 const API = process.argv[2] || 'http://localhost:4000';
 const D = JSON.parse(readFileSync(new URL('./demo-data.json', import.meta.url), 'utf8'));
@@ -13,7 +14,19 @@ async function call(path, method = 'GET', body) {
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
 const nn = v => (v === undefined || v === '' ? null : v);
 
-token = (await call('/auth/login', 'POST', { username: process.argv[3] || 'admin', password: process.argv[4] || 'admin123' })).token;
+// login: password, then the 6-digit code (authenticator app, Gmail or a backup code) typed in this window
+{
+  const r = await call('/auth/login', 'POST', { username: process.argv[3] || 'admin', password: process.argv[4] || 'admin123' });
+  if (r.stage === 'done') token = r.token;
+  else if (r.stage === 'setup') { console.error('Bu ulanyjy üçin ikinji ädim heniz sazlanmadyk: ilki brauzerde bir gezek giriň (http://localhost:3000/login), soňra gaýtadan işlediň.'); process.exit(1); }
+  else {
+    const { createInterface } = await import('node:readline/promises');
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    if (r.methods.includes('email') && !r.methods.includes('totp') && !r.sent) await call('/auth/code/send', 'POST', { ticket: r.ticket });
+    const code = (await rl.question(r.methods.includes('totp') ? 'Programmadaky (Google Authenticator / Duo Mobile) 6 sanly kod: ' : `Gmail-e (${r.email}) gelen 6 sanly kod: `)).trim(); rl.close();
+    token = (await call('/auth/code/verify', 'POST', { ticket: r.ticket, code })).token;
+  }
+}
 console.log('Logged in. Wiping old data...');
 await call('/admin/reset', 'POST');
 

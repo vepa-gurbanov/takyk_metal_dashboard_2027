@@ -23,7 +23,9 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: 'Bearer ' + getToken() } : {}) },
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
-  if (res.status === 401 && path !== '/auth/login') { logout(); throw new Error('Sessiýa gutardy'); }
+  // a wrong password / code on the login steps is not a lost session
+  const loginStep = path.startsWith('/auth/') && path !== '/auth/me' && !path.startsWith('/auth/security');
+  if (res.status === 401 && !loginStep) { logout(); throw new Error('Sessiýa gutardy'); }
   const text = await res.text(); const data = text ? JSON.parse(text) : null;
   if (!res.ok) throw new Error((Array.isArray(data?.message) ? data.message.join(', ') : data?.message) || 'Ýalňyşlyk');
   return data as T;
