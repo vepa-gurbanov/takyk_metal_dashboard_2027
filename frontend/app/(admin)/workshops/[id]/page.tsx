@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import DataTable from '@/components/DataTable';
 import Icon from '@/components/Icon';
-import { api, fmt, MONTHS, today } from '@/lib/api';
+import { api, can, fmt, MONTHS, today } from '@/lib/api';
 import { printReport } from '@/lib/pdf';
 import { useFx } from '@/lib/fx';
 
@@ -34,13 +34,14 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
   const tt = (k: string) => cv({ Manat: d.totals.Manat[k], USD: d.totals.USD[k] });
   const rows = d ? d.series.map((s: any) => ({ key: s.key, ...Object.fromEntries(Object.keys(s.Manat).map(k => [k, cv({ Manat: s.Manat[k], USD: s.USD[k] })])), salary: s.salary, advances: s.advances })) : [];
   const sumOf = (rs: any[], k: string) => rs.reduce((a, r) => a + (r[k] || 0), 0);
-  const COLS = [['purchases', 'Satyn alyş'], ['spent', 'Sarp edilen pul'], ['supplierPayments', 'Üpjünçi tölegi'], ['income', 'Girdeji (müşderi)'], ['moneyReceived', 'Bossdan alnan pul'], ['issuedToProjects', 'Ammardan proýekte'], ['overhead', 'Goşmaça / hyzmat']];
+  const P = can('contract-prices');   // client income is hidden without the contract-price right
+  const COLS = [['purchases', 'Satyn alyş'], ['spent', 'Sarp edilen pul'], ['supplierPayments', 'Üpjünçi tölegi'], ...(P ? [['income', 'Girdeji (müşderi)']] : []), ['moneyReceived', 'Bossdan alnan pul'], ['issuedToProjects', 'Ammardan proýekte'], ['overhead', 'Goşmaça / hyzmat']];
 
   function pdf() {
     printReport({
       title: `Seh: ${d.workshop.name}`, subtitle: `${label} · ${g === 'day' ? 'gündelik' : 'aýlyk'} hasabat · ${cur}`,
-      summary: [[`Satyn alyş (${cur})`, fmt(tt('purchases'))], [`Sarp edilen (${cur})`, fmt(tt('spent'))], [`Girdeji (${cur})`, fmt(tt('income'))], [`Goşmaça / hyzmat (${cur})`, fmt(tt('overhead'))], [`Kassa (${cur})`, fmt(cv(d.kassa))], [`Ammar (${cur})`, fmt(cv(d.warehouseValue))], ['Aýlyk hasaplanan (Manat)', fmt(d.salary.earned)], ['Awans (Manat)', fmt(d.salary.advances)], ['Aýlyk galan (Manat)', fmt(d.salary.balance)]],
-      head: [g === 'day' ? 'Sene' : 'Aý', ...COLS.map(c => c[1]), 'Aýlyk (Manat)', 'Awans (Manat)'], numCols: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      summary: [[`Satyn alyş (${cur})`, fmt(tt('purchases'))], [`Sarp edilen (${cur})`, fmt(tt('spent'))], ...(P ? [[`Girdeji (${cur})`, fmt(tt('income'))] as [string, string]] : []), [`Goşmaça / hyzmat (${cur})`, fmt(tt('overhead'))], [`Kassa (${cur})`, fmt(cv(d.kassa))], [`Ammar (${cur})`, fmt(cv(d.warehouseValue))], ['Aýlyk hasaplanan (Manat)', fmt(d.salary.earned)], ['Awans (Manat)', fmt(d.salary.advances)], ['Aýlyk galan (Manat)', fmt(d.salary.balance)]],
+      head: [g === 'day' ? 'Sene' : 'Aý', ...COLS.map(c => c[1]), 'Aýlyk (Manat)', 'Awans (Manat)'], numCols: Array.from({ length: COLS.length + 2 }, (_, i) => i + 1),
       rows: [...rows.map((r: any) => [lab(r.key), ...COLS.map(c => fmt(r[c[0]])), fmt(r.salary), fmt(r.advances)]), ['JEMI', ...COLS.map(c => fmt(sumOf(rows, c[0]))), fmt(sumOf(rows, 'salary')), fmt(sumOf(rows, 'advances'))]],
       sections: [{ title: 'Işgärler (Manat)', head: ['Işgär', 'Wezipesi', 'Işlän gün', 'Goşm. sagat', 'Hasaplanan', 'Awans', 'Galan'], numCols: [2, 3, 4, 5, 6], rows: d.employees.map((p: any) => [p.fullName, p.position || '', fmt(p.days), fmt(p.overtime), fmt(p.earned), fmt(p.advances), fmt(p.balance)]) }],
     });
@@ -63,7 +64,7 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
       {!d ? <p className="muted">...</p> : <>
         <div className="cards">
           {kpi('cart', 'blue', `Satyn alyş (${cur})`, fmt(tt('purchases')))}
-          {kpi('money', 'green', `Girdeji (${cur})`, fmt(tt('income')))}
+          {P && kpi('money', 'green', `Girdeji (${cur})`, fmt(tt('income')))}
           {kpi('swap', 'amber', `Sarp edilen pul (${cur})`, fmt(tt('spent')))}
           {kpi('wallet', 'violet', `Kassa galyndysy (${cur})`, fmt(cv(d.kassa)), cv(d.kassa) < 0)}
           {kpi('box', 'teal', `Ammardaky harytlar (${cur})`, fmt(cv(d.warehouseValue)))}
@@ -79,8 +80,8 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
         <h2>{g === 'day' ? 'Gündelik hasabat' : 'Aýlyk hasabat'} ({cur})</h2>
         <DataTable title={`${d.workshop.name}: ${g === 'day' ? 'gündelik' : 'aýlyk'} hasabat`} subtitle={`${label} · ${cur}`} rows={rows} noSearch pageSize={31} rowKey={(r: any) => r.key}
           cols={[{ key: 'key', label: g === 'day' ? 'Sene' : 'Aý', text: (r: any) => lab(r.key) }, ...COLS.map(c => ({ key: c[0], label: c[1], num: true })), { key: 'salary', label: 'Aýlyk (Manat)', num: true }, { key: 'advances', label: 'Awans (Manat)', num: true }]}
-          exportSummary={rs => [['Satyn alyş', fmt(sumOf(rs, 'purchases'))], ['Sarp edilen', fmt(sumOf(rs, 'spent'))], ['Girdeji', fmt(sumOf(rs, 'income'))], ['Aýlyk (Manat)', fmt(sumOf(rs, 'salary'))]]} />
-        <p className="muted">Jemi: satyn alyş <b>{fmt(sumOf(rows, 'purchases'))}</b> · sarp <b>{fmt(sumOf(rows, 'spent'))}</b> · girdeji <b>{fmt(sumOf(rows, 'income'))}</b> {cur}. {fx.combined ? `Hemmesi ${fx.unit}-da, kurs 1 USD = ${fx.rate} Manat.` : 'Manat we USD goşulmaýar.'}</p>
+          exportSummary={rs => [['Satyn alyş', fmt(sumOf(rs, 'purchases'))], ['Sarp edilen', fmt(sumOf(rs, 'spent'))], ...(P ? [['Girdeji', fmt(sumOf(rs, 'income'))] as [string, string]] : []), ['Aýlyk (Manat)', fmt(sumOf(rs, 'salary'))]]} />
+        <p className="muted">Jemi: satyn alyş <b>{fmt(sumOf(rows, 'purchases'))}</b> · sarp <b>{fmt(sumOf(rows, 'spent'))}</b> {P && <>· girdeji <b>{fmt(sumOf(rows, 'income'))}</b></>} {cur}. {fx.combined ? `Hemmesi ${fx.unit}-da, kurs 1 USD = ${fx.rate} Manat.` : 'Manat we USD goşulmaýar.'}</p>
         <h2>Işgärler (Manat)</h2>
         <DataTable title={`${d.workshop.name}: işgärler`} subtitle={label} rows={d.employees}
           cols={[{ key: 'fullName', label: 'Işgär', render: (p: any) => <Link className="link" href={`/employees/${p.id}`}>{p.fullName}</Link> }, { key: 'position', label: 'Wezipesi' }, { key: 'days', label: 'Işlän gün', num: true },

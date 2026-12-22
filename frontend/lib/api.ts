@@ -9,6 +9,12 @@ export function can(page: string, action: 'view' | 'add' | 'edit' | 'delete' | '
   const u = typeof window !== 'undefined' ? getUser() : null;
   return !!u && (u.role === 'admin' || !!u.perms?.[page]?.includes(action));
 }
+/** first page the user may open (the dashboard if allowed) */
+export function homePath() {
+  if (can('dashboard')) return '/dashboard';
+  const order = ['reports', 'orders', 'purchases', 'money-requests', 'warehouse', 'projects', 'employees', 'supplier-payments', 'workshop-payments', 'expenses', 'meals', 'suppliers', 'assets', 'products', 'cashboxes', 'foreign'];
+  const p = order.find(x => can(x)); return p ? '/' + p : '/orders';
+}
 export function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = '/login'; }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: any } = {}): Promise<T> {

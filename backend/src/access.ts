@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import { map } from 'rxjs/operators';
 import { DataSource, Repository } from 'typeorm';
 import { AppRole, Attendance, ClientPayment, Employee, EmployeeAdjust, EmployeeAdvance, Expense, MoneyRequest, Order, OrderItem, Project, ProjectStage, ProjectTask, Purchase, Receipt, ReceiptImage, StockIssue, SupplierPayment, User, Workshop, WorkshopPayment, Asset } from './entities';
 import { Perms, parsePerms } from './permissions';
@@ -104,5 +105,33 @@ export class ScopeInterceptor implements NestInterceptor {
     const scope: number[] | null | undefined = req?.access?.scope; const root = String(req?.route?.path || '').split('/').filter(Boolean)[0];
     if (!scope || root === 'meals' || root === 'auth') return next.handle();
     return als.run({ scope: new Set(scope), cache: new Map(), ds: this.ds }, () => next.handle());
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Contract prices: users without "Ylalaşyk bahalary" (page 'contract-prices') never receive a project's contract price,
+// the money received from clients, what the client still owes, or the profit - in any answer of the API.
+
+const INCOME_KEYS = ['income', 'incomeManat', 'incomeUSD', 'newOrders', 'finished'];
+function mask(v: any): any {
+  if (Array.isArray(v)) return v.filter(x => !(x && typeof x === 'object' && x.kind === 'income')).map(mask);   // client payments in kassa ledgers
+  if (!v || typeof v !== 'object' || v instanceof Date) return v;
+  const o: any = {};
+  const isProject = 'orderDate' in v && 'status' in v && 'workshopId' in v && 'laborManat' in v;
+  for (const [k, x] of Object.entries(v)) {
+    if (isProject && k === 'price') continue;
+    if (INCOME_KEYS.includes(k)) continue;
+    if (k === 'finance' && x && typeof x === 'object') { const { price, income, toReceive, profit, ...rest } = x as any; o[k] = mask(rest); continue; }
+    if (k === 'payments' && 'finance' in v) continue;                    // a project's client payments
+    o[k] = mask(x);
+  }
+  return o;
+}
+@Injectable()
+export class PriceMaskInterceptor implements NestInterceptor {
+  intercept(ctx: ExecutionContext, next: CallHandler) {
+    const req = ctx.switchToHttp().getRequest(); const a: Access | undefined = req?.access;
+    if (!a || canDo(a, 'contract-prices', 'view')) return next.handle();
+    return next.handle().pipe(map(mask));
   }
 }

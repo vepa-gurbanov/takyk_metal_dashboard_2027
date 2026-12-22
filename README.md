@@ -128,3 +128,8 @@ Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 - Seh roly ýok adam (Boss, Buhgalter...) ähli sehleri görýär. Administrator hemişe hemme zady görýär.
 - «Nahar» roly: Nahar sahypasy + nahar üçin talaplar; Merkezi ofisiň maglumatlaryny görýär (azyk talaplary Merkezi ofisiňki).
 - Mysal (demo): Vepa Gurbanov = Satyn alyjy + Gapy seh + Merkezi ofis.
+
+## Ylalaşyk bahalary we Buhgalter (2026-12-22)
+- Täze rugsat **«Ylalaşyk bahalary»** (Rol we rugsatlar → «Görmek»): proýektiň ylalaşyk bahasy, müşderiden alnan töleg, müşderiden almaly, peýda (çaklama) we müşderi girdejisi. Bu rugsat ýok bolsa, bu maglumatlar serwerden hiç bir sahypa iberilmeýär (proýektler, proýekt sahypasy, seh sahypasy, hasabatlar, PDF/Excel).
+- **Buhgalter** roly: ylalaşyk bahalary, Müşderiler, Müşderi tölegleri, Kassalar, Daşary ýurt we Dolandyryş paneli ýapyk (bar bolan Buhgalter roly bir gezek awtomatik täzelendi; soňra admin üýtgedip biler).
+- Dolandyryş paneli rugsady ýok ulanyjy girende ilkinji rugsatly sahypasy açylýar.

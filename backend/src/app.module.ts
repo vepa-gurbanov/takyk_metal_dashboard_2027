@@ -16,7 +16,8 @@ import { OrdersController } from './orders.controller';
 import { BuyersController } from './buyers.controller';
 import { ExpensesController, ForeignCashController, ForeignOrdersController } from './foreign.controller';
 import { ProductsController, ProjectDetailController } from './catalog.controller';
-import { DEFAULT_ROLES, WORKSHOP_ROLES, parsePerms, workshopRolePerms } from './permissions';
+import { ACCOUNTANT_HIDDEN, DEFAULT_ROLES, WORKSHOP_ROLES, parsePerms, workshopRolePerms } from './permissions';
+import { PriceMaskInterceptor } from './access';
 import { als, installScopeFilter, ScopeInterceptor } from './access';
 
 installScopeFilter();
@@ -45,7 +46,7 @@ const WORKSHOPS: [string, string][] = [['Merkezi ofis', 'MO'], ['Metal seh', 'MS
     crud('money-requests', MoneyRequest), crud('supplier-payments', SupplierPayment),
     crud('workshop-payments', WorkshopPayment), crud('client-payments', ClientPayment), crud('assets', Asset),
   ],
-  providers: [StockService, MealService, JwtAuthGuard, RolesGuard, { provide: APP_INTERCEPTOR, useClass: ScopeInterceptor }],
+  providers: [StockService, MealService, JwtAuthGuard, RolesGuard, { provide: APP_INTERCEPTOR, useClass: ScopeInterceptor }, { provide: APP_INTERCEPTOR, useClass: PriceMaskInterceptor }],
 })
 export class AppModule implements OnModuleInit {
   constructor(@InjectRepository(Workshop) private ws: Repository<Workshop>, @InjectRepository(User) private users: Repository<User>, @InjectRepository(AppRole) private roles: Repository<AppRole>) {}
@@ -55,6 +56,8 @@ export class AppModule implements OnModuleInit {
       if (!old) { await this.roles.save(this.roles.create({ key: r.key, name: r.name, perms: JSON.stringify(r.perms) })); continue; }
       // roles saved before a page existed get that page's default rights (the rest is left as the admin set it)
       const p = parsePerms(old.perms); let changed = false;
+      // once, when the contract-price right first appears: the accountant loses prices, clients, kassas, foreign and the dashboard
+      if (r.key === 'accountant' && !('contract-prices' in p)) { for (const page of ACCOUNTANT_HIDDEN) p[page] = []; changed = true; }
       for (const page of Object.keys(r.perms)) if (!(page in p)) { p[page] = r.perms[page]; changed = true; }
       if (changed) { old.perms = JSON.stringify(p); await this.roles.save(old); }
     }

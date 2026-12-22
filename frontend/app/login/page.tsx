@@ -1,7 +1,7 @@
 'use client';
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, homePath } from '@/lib/api';
 
 export default function Login() {
   const router = useRouter();
@@ -10,7 +10,7 @@ export default function Login() {
     e.preventDefault(); setBusy(true); setErr('');
     try {
       const r = await api('/auth/login', { method: 'POST', body: { username, password } });
-      localStorage.setItem('token', r.token); localStorage.setItem('user', JSON.stringify(r.user)); router.replace('/dashboard');
+      localStorage.setItem('token', r.token); localStorage.setItem('user', JSON.stringify(r.user)); router.replace(homePath());
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   return (

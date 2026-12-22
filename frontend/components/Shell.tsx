@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
-import { api, can, getToken, getUser, logout } from '@/lib/api';
+import { api, can, getToken, getUser, homePath, logout } from '@/lib/api';
 import Icon from './Icon';
 
 const NAV: [string, string, string, string][] = [   // group, page, label, icon
@@ -27,10 +27,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   const allowed = (p: string) => (ADMIN_ONLY.includes(p) ? user?.role === 'admin' : p === 'workshops' ? user?.role === 'admin' || can('reports') : p === 'attendance' ? can('employees') : can(p));
   const items = NAV.filter(n => allowed(n[1]));
   const page = path.split('/')[1];
+  if (page === 'dashboard' && !can('dashboard')) { if (typeof window !== 'undefined') router.replace(homePath()); return null; }
   return (
     <div className="shell">
       <aside className={open ? 'open' : ''}>
-        <Link href="/dashboard" className="brand"><img src="/takykmetal.png" alt="Takyk Metal" /></Link>
+        <Link href={homePath()} className="brand"><img src="/takykmetal.png" alt="Takyk Metal" /></Link>
         <nav>{items.map(([group, p, label, icon], i) => (
           <div key={p}>
             {group !== items[i - 1]?.[0] && <div className="group">{group}</div>}

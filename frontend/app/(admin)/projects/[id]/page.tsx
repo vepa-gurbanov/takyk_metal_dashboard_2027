@@ -54,12 +54,12 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   const saveTask = () => runT(async () => { await api(task.id ? `/projects/${id}/tasks/${task.id}` : `/projects/${id}/tasks`, { method: task.id ? 'PUT' : 'POST', body: task }); setTask(null); });
   async function generate() { setErr(''); try { await api(`/projects/${id}/stages/generate`, { method: 'POST', body: { start: gen.start, end: gen.end, replace: d.stages.length > 0 } }); setGen(null); load(); } catch (e: any) { setErr(e.message); } }
 
-  const p = d?.project; const f = d?.finance; const sc = d?.schedule;
+  const p = d?.project; const f = d?.finance; const sc = d?.schedule; const P = can('contract-prices');   // P: may see contract price, client payments, profit
   const kpi = (t: string, v: any, bad?: boolean) => <div className="card kpi" key={t}><div>{t}<div className="stat">{bad ? <Bal v={v} /> : <Money v={v} />}</div></div></div>;
   function pdf() {
     printReport({ title: `Proýekt: ${p.name}`, subtitle: `${p.clientName || ''} · ${p.workshopName} · ${p.status}`, head: ['Tapgyr', 'Meýilnama başlangyç', 'Meýilnama gutarýan', 'Hakyky başlangyç', 'Hakyky gutarýan', 'Taýýarlyk %', 'Ýagdaýy', 'Gijikme sebäbi'],
       numCols: [5], rows: d.stages.map((s: any) => [s.name, s.plannedStart || '', s.plannedEnd || '', s.actualStart || '', s.actualEnd || '', String(s.progress), s.label, s.delayReason || (s.needReason ? 'ýazylmady' : '')]),
-      summary: [['Ylalaşyk bahasy', moneyText(f.price)], ['Alnan töleg', moneyText(f.income)], ['Material', moneyText(f.materials)], ['Ammardan', moneyText(f.fromWarehouse)], ['Zähmet haky', moneyText(f.labor)], ['Peýda (çaklama)', moneyText(f.profit)], ['Taýýarlyk', `${sc.progress}% (meýilnama ${sc.expected}%)`]],
+      summary: [...(P ? [['Ylalaşyk bahasy', moneyText(f.price)], ['Alnan töleg', moneyText(f.income)]] as [string, string][] : []), ['Material', moneyText(f.materials)], ['Ammardan', moneyText(f.fromWarehouse)], ['Zähmet haky', moneyText(f.labor)], ...(P ? [['Peýda (çaklama)', moneyText(f.profit)]] as [string, string][] : []), ['Taýýarlyk', `${sc.progress}% (meýilnama ${sc.expected}%)`]],
       sections: [{ title: 'Satyn alnanlar', head: ['Sene', 'Haryt', 'Mukdar', 'Baha', 'Jemi', 'Üpjünçi', 'Alan adam'], numCols: [2, 3, 4], rows: d.purchases.map((x: any) => [x.date, x.itemName, `${fmt(x.qty)} ${x.unit || ''}`, fmt(x.price), `${fmt(x.total)} ${x.currency}`, x.supplierName, x.buyerName]) },
         { title: 'Harytlar boýunça statistika', head: ['Haryt', 'Näçe gezek', 'Mukdar', 'Sarp', 'Ammarda'], numCols: [1, 2], rows: d.items.map((x: any) => [x.name, String(x.times), fmt(x.qty), moneyText(x.spent), x.stock === null ? '—' : fmt(x.stock)]) }] });
   }
@@ -74,11 +74,11 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
       {err && <div className="error">{err}</div>}
       {!d ? <p className="muted">...</p> : <>
         <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
-          {([['sum', 'Umumy statistika'], ['stages', `Tapgyrlar (${d.stages.length})`], ['items', `Harytlar (${d.items.length})`], ['buy', `Almaly / azalan (${d.lowItems.length + d.toBuy.length})`], ['purch', `Satyn alnanlar (${d.purchases.length})`], ['pay', `Tölegler (${d.payments.length})`]] as [Tab, string][]).map(([k, t]) =>
+          {([['sum', 'Umumy statistika'], ['stages', `Tapgyrlar (${d.stages.length})`], ['items', `Harytlar (${d.items.length})`], ['buy', `Almaly / azalan (${d.lowItems.length + d.toBuy.length})`], ['purch', `Satyn alnanlar (${d.purchases.length})`], ...(P ? [['pay', `Tölegler (${(d.payments || []).length})`]] : [])] as [Tab, string][]).map(([k, t]) =>
             <button key={k} className={'toggle' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{t}</button>)}</div>
 
         {tab === 'sum' && <>
-          <div className="cards">{kpi('Ylalaşyk bahasy', f.price)}{kpi('Alnan töleg', f.income)}{kpi('Müşderiden almaly', f.toReceive, true)}{kpi('Material (satyn alnan)', f.materials)}{kpi('Ammardan alnan', f.fromWarehouse)}{kpi('Zähmet haky', f.labor)}{kpi('Hyzmatlar', f.services)}{kpi('Jemi çykdaja', f.totalCost)}{kpi('Peýda (çaklama)', f.profit, true)}</div>
+          <div className="cards">{P && <>{kpi('Ylalaşyk bahasy', f.price)}{kpi('Alnan töleg', f.income)}{kpi('Müşderiden almaly', f.toReceive, true)}</>}{kpi('Material (satyn alnan)', f.materials)}{kpi('Ammardan alnan', f.fromWarehouse)}{kpi('Zähmet haky', f.labor)}{kpi('Hyzmatlar', f.services)}{kpi('Jemi çykdaja', f.totalCost)}{P && kpi('Peýda (çaklama)', f.profit, true)}</div>
           <div className="cards">
             <div className="card kpi"><div>Taýýarlyk<div className="stat">{sc.count ? `${sc.progress}%` : '—'}</div><span className="muted">{sc.count ? `meýilnama boýunça ${sc.expected}%` : 'tapgyr goşulmady'}</span></div></div>
             <div className="card kpi"><div>Tapgyrlar<div className="stat">{sc.done} / {sc.count}</div><span className="muted">{sc.late ? `${sc.late} gijikýär` : sc.slight ? `${sc.slight} ýeňil yza galdy` : 'ähli zat ýerinde'}{sc.noReason ? ` · ${sc.noReason} sebäpsiz` : ''}</span></div></div>
@@ -151,7 +151,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
           {d.issues.length > 0 && <><h3>Ammardan alnanlar</h3><DataTable title={`${p.name}: ammardan`} rows={d.issues} dateKey="date" noSearch cols={[{ key: 'date', label: 'Sene' }, { key: 'name', label: 'Haryt', render: r => <Link className="link" href={`/products/${encodeURIComponent(r.key)}`}>{r.name}</Link> }, { key: 'workshopName', label: 'Haýsy ammar' }, { key: 'qty', label: 'Mukdar', num: true }, { key: 'value', label: 'Bahasy', num: true, text: r => `${fmt(r.value)} ${r.currency}` }, { key: 'receiver', label: 'Alan' }]} /></>}
         </>}
 
-        {tab === 'pay' && <DataTable title={`${p.name}: müşderi tölegleri`} rows={d.payments} dateKey="date" cols={[{ key: 'date', label: 'Sene' }, { key: 'amount', label: 'Mukdary', num: true, text: r => `${fmt(r.amount)} ${r.currency}` }, { key: 'method', label: 'Usuly' }, { key: 'note', label: 'Bellik' }]} />}
+        {tab === 'pay' && P && <DataTable title={`${p.name}: müşderi tölegleri`} rows={d.payments} dateKey="date" cols={[{ key: 'date', label: 'Sene' }, { key: 'amount', label: 'Mukdary', num: true, text: r => `${fmt(r.amount)} ${r.currency}` }, { key: 'method', label: 'Usuly' }, { key: 'note', label: 'Bellik' }]} />}
       </>}
 
       {form && (

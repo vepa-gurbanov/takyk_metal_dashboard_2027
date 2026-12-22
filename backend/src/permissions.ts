@@ -1,4 +1,4 @@
-export const PAGES = ['dashboard', 'orders', 'purchases', 'money-requests', 'warehouse', 'workshop-payments', 'suppliers', 'supplier-payments', 'projects', 'clients', 'client-payments', 'assets', 'reports', 'employees', 'cashboxes', 'products', 'expenses', 'foreign', 'meals'];
+export const PAGES = ['dashboard', 'orders', 'purchases', 'money-requests', 'warehouse', 'workshop-payments', 'suppliers', 'supplier-payments', 'projects', 'clients', 'client-payments', 'assets', 'reports', 'employees', 'cashboxes', 'products', 'expenses', 'foreign', 'meals', 'contract-prices'];   // contract-prices: project contract price, client payments, profit
 export const ACTIONS = ['view', 'add', 'edit', 'delete', 'confirm'];
 export type Perms = Record<string, string[]>;
 
@@ -15,6 +15,10 @@ export const DEFAULT_ROLES: { key: string; name: string; perms: Perms }[] = [
   { key: 'viewer', name: 'Diňe görmek', perms: make(['view']) },
 ];
 for (const r of DEFAULT_ROLES) if (!['admin', 'boss', 'foreign'].includes(r.key)) r.perms['foreign'] = [];   // foreign orders: head office / foreign role only
+for (const r of DEFAULT_ROLES) r.perms['contract-prices'] = ['admin', 'boss', 'buyer', 'manager', 'viewer'].includes(r.key) ? ['view'] : [];
+/** what the accountant must not see: contract prices, client money, kassas, foreign orders, the dashboard */
+export const ACCOUNTANT_HIDDEN = ['contract-prices', 'dashboard', 'clients', 'client-payments', 'cashboxes', 'foreign'];
+for (const page of ACCOUNTANT_HIDDEN) DEFAULT_ROLES.find(r => r.key === 'accountant')!.perms[page] = [];
 /** one role per workshop (+ Nahar). key, name, how to find the workshop by name */
 export const WORKSHOP_ROLES: [string, string, RegExp][] = [
   ['ws-mebel', 'Mebel seh', /mebel/i], ['ws-metal', 'Metal seh', /metal/i], ['ws-gapy', 'Gapy seh', /gapy/i], ['ws-alyumin', 'Alýumin seh', /al[yý]umin/i],
@@ -23,6 +27,6 @@ export const WORKSHOP_ROLES: [string, string, RegExp][] = [
 export const workshopRolePerms = (key: string): Perms => {
   if (key === 'nahar') { const p = make([]); p['meals'] = ['view', 'add', 'edit', 'delete']; p['orders'] = ['view', 'add', 'edit']; p['purchases'] = ['view']; p['suppliers'] = ['view']; return p; }
   const p = make(['view'], ['add', 'edit'], ['orders', 'purchases', 'money-requests', 'warehouse', 'projects', 'assets', 'employees', 'expenses', 'supplier-payments', 'client-payments', 'workshop-payments']);
-  p['foreign'] = []; p['meals'] = []; return p;
+  p['foreign'] = []; p['meals'] = []; p['contract-prices'] = ['view']; return p;
 };
 export const parsePerms = (s: string): Perms => { try { return JSON.parse(s) || {}; } catch { return {}; } };
