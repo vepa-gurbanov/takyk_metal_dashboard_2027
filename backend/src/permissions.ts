@@ -1,4 +1,4 @@
-export const PAGES = ['dashboard', 'orders', 'purchases', 'money-requests', 'warehouse', 'workshop-payments', 'suppliers', 'supplier-payments', 'projects', 'clients', 'client-payments', 'assets', 'reports', 'employees', 'cashboxes', 'products', 'expenses', 'foreign', 'meals', 'contract-prices'];   // contract-prices: project contract price, client payments, profit
+export const PAGES = ['dashboard', 'orders', 'purchases', 'money-requests', 'warehouse', 'workshop-payments', 'suppliers', 'supplier-payments', 'projects', 'clients', 'client-payments', 'assets', 'reports', 'employees', 'cashboxes', 'products', 'expenses', 'foreign', 'meals', 'contract-prices', 'workshops'];   // workshops: the workshop pages (Sazlamalar → Sehler)   // contract-prices: project contract price, client payments, profit
 export const ACTIONS = ['view', 'add', 'edit', 'delete', 'confirm'];
 export type Perms = Record<string, string[]>;
 
@@ -17,7 +17,7 @@ export const DEFAULT_ROLES: { key: string; name: string; perms: Perms }[] = [
 for (const r of DEFAULT_ROLES) if (!['admin', 'boss', 'foreign'].includes(r.key)) r.perms['foreign'] = [];   // foreign orders: head office / foreign role only
 for (const r of DEFAULT_ROLES) r.perms['contract-prices'] = ['admin', 'boss', 'buyer', 'manager', 'viewer'].includes(r.key) ? ['view'] : [];
 /** what the accountant must not see: contract prices, client money, kassas, foreign orders, the dashboard */
-export const ACCOUNTANT_HIDDEN = ['contract-prices', 'dashboard', 'clients', 'client-payments', 'cashboxes', 'foreign'];
+export const ACCOUNTANT_HIDDEN = ['contract-prices', 'dashboard', 'clients', 'client-payments', 'cashboxes', 'foreign', 'workshops'];
 for (const page of ACCOUNTANT_HIDDEN) DEFAULT_ROLES.find(r => r.key === 'accountant')!.perms[page] = [];
 /** one role per workshop (+ Nahar). key, name, how to find the workshop by name */
 export const WORKSHOP_ROLES: [string, string, RegExp][] = [

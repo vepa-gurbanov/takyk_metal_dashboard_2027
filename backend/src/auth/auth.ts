@@ -24,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
 }
 /** Names of records that every signed-in user may read, because drop-downs need them. */
 const SHARED_LISTS = ['workshops', 'workshop-names', 'suppliers', 'clients', 'projects', 'users'];
-const REPORT_PAGE: Record<string, string> = { summary: 'dashboard', yearly: 'dashboard', workshop: 'reports', settlements: 'reports', persons: 'reports', warehouse: 'warehouse' };
+const REPORT_PAGE: Record<string, string> = { summary: 'dashboard', yearly: 'dashboard', workshop: 'workshops', settlements: 'reports', persons: 'reports', warehouse: 'warehouse' };
 
 /** Checks every request against the permissions of all the user's roles (read fresh from the database) and his workshops. */
 @Injectable()

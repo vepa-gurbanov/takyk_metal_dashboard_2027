@@ -51,6 +51,8 @@ const WORKSHOPS: [string, string][] = [['Merkezi ofis', 'MO'], ['Metal seh', 'MS
 export class AppModule implements OnModuleInit {
   constructor(@InjectRepository(Workshop) private ws: Repository<Workshop>, @InjectRepository(User) private users: Repository<User>, @InjectRepository(AppRole) private roles: Repository<AppRole>) {}
   async onModuleInit() {
+    // the workshop pages got their own right: every role keeps what it had through "Hasabatlar", except the accountant
+    for (const r of await this.roles.find()) { const p = parsePerms(r.perms); if (!('workshops' in p)) { p['workshops'] = r.key === 'accountant' ? [] : (p['reports'] || []).filter(x => x === 'view'); r.perms = JSON.stringify(p); await this.roles.save(r); } }
     for (const r of DEFAULT_ROLES) {
       const old = await this.roles.findOneBy({ key: r.key });
       if (!old) { await this.roles.save(this.roles.create({ key: r.key, name: r.name, perms: JSON.stringify(r.perms) })); continue; }

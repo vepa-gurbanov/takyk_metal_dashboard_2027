@@ -24,7 +24,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, []);
   if (!ok) return null;
   const user = getUser();
-  const allowed = (p: string) => (ADMIN_ONLY.includes(p) ? user?.role === 'admin' : p === 'workshops' ? user?.role === 'admin' || can('reports') : p === 'attendance' ? can('employees') : can(p));
+  const allowed = (p: string) => (ADMIN_ONLY.includes(p) ? user?.role === 'admin' : p === 'workshops' ? user?.role === 'admin' || can('workshops') : p === 'attendance' ? can('employees') : can(p));
   const items = NAV.filter(n => allowed(n[1]));
   const page = path.split('/')[1];
   if (page === 'dashboard' && !can('dashboard')) { if (typeof window !== 'undefined') router.replace(homePath()); return null; }
