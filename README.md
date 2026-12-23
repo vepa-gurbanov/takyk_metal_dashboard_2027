@@ -144,3 +144,10 @@ Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 - Gorag: 8 nädogry synanyşykdan soň 15 minut garaşmaly; programma kody diňe bir gezek işleýär; e-poçta kody 10 minut işleýär.
 - `backend/.env` indi hakykatdan okalýar (öň okalmaýardy): `JWT_SECRET` üýtgese hemmeler täzeden girer.
 - Täze paketler: backend-de `npm install` işlediň (nodemailer, qrcode).
+
+## Standart bahalar (sehleriň standart bahalary)
+- Seh sahypasynda täze «Standart bahalar» bölümi (`/workshops/:id?tab=prices`).
+- Her haryt: 1 birligiň bahasy (meselem 100 $ / m²), 1 komplektde näçe birlik (meselem 3,78 m²), 1 komplekt üçin iş sagady, işgär sany, 1 sagat zähmet bahasy, materiallar (mukdary we bahasy, Harytlardaky ortaça alyş bahasy teklip edilýär) we beýleki çykdajy.
+- Hasaplanýar: material + zähmet + beýleki = özüne düşýän gymmat, 1 m² üçin gymmat we sagat, komplekt bahasy, peýda we göterimi. PDF we Excel.
+- Tassyklamak: seh adamlary ýazýar we tassyklamaga iberýär; «Standart bahalar» sahypasynda «Tassyklamak» rugsady bar ýolbaşçylar (Boss, Admin) tassyklaýar ýa-da sebäbi bilen ret edýär. Tassyklanan bahany üýtgetseňiz, täzeden tassyklanýança öňki tassyklanan baha hereket edýär. Taryhy saklanýar.
+- Seh rollary diňe öz sehiniň bahalaryny görýär we üýtgedýär. «Ylalaşyk bahalary» rugsady ýok ulanyjylar (Buhgalter) satuw bahasyny we peýdany görmeýär, diňe özüne düşýän gymmaty we normalary görýär.

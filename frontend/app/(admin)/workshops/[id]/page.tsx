@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import DataTable from '@/components/DataTable';
 import Icon from '@/components/Icon';
+import PriceList from '@/components/PriceList';
 import { api, can, fmt, MONTHS, today } from '@/lib/api';
 import { printReport } from '@/lib/pdf';
 import { useFx } from '@/lib/fx';
@@ -16,6 +17,10 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
   const [from, setFrom] = useState(t.slice(0, 8) + '01'); const [to, setTo] = useState(t);
   const fx = useFx(); const cur = fx.note; const [group, setGroup] = useState<'auto' | 'day' | 'month'>('auto');
   const [d, setD] = useState<any>(null); const [err, setErr] = useState('');
+  const PL = can('price-list');   // standard prices tab
+  const [tab, setTab] = useState<'report' | 'prices'>('report');
+  useEffect(() => { if (PL && new URLSearchParams(window.location.search).get('tab') === 'prices') setTab('prices'); }, [PL]);
+  const pickTab = (t: 'report' | 'prices') => { setTab(t); window.history.replaceState(null, '', t === 'prices' ? '?tab=prices' : window.location.pathname); };
 
   const [pf, pt] = useMemo<[string, string]>(() => {
     if (mode === 'day') return [day, day];
@@ -49,7 +54,9 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
   return (
     <div>
       <div className="head"><div className="row"><Link href="/workshops" className="back" title="Yza"><Icon name="back" /></Link><h1>{d ? d.workshop.name : '...'}</h1></div>
-        <div className="row">{d && <button onClick={pdf}><Icon name="file" size={16} />PDF hasabat</button>}</div></div>
+        <div className="row">{d && tab === 'report' && <button onClick={pdf}><Icon name="file" size={16} />PDF hasabat</button>}</div></div>
+      {PL && <div className="filters">{([['report', 'Hasabat'], ['prices', 'Standart bahalar']] as const).map(([k, tx]) => <button key={k} className={'toggle' + (tab === k ? ' on' : '')} onClick={() => pickTab(k)}>{tx}</button>)}</div>}
+      {tab === 'prices' ? <PriceList workshopId={+params.id} workshopName={d?.workshop?.name || ''} /> : <>
       <div style={{ marginBottom: 8 }}>{fx.bar}</div>
       <div className="filters">
         {MODES.map(([k, tx]) => <button key={k} className={'toggle' + (mode === k ? ' on' : '')} onClick={() => setMode(k)}>{tx}</button>)}
@@ -86,6 +93,7 @@ export default function WorkshopPage({ params }: { params: { id: string } }) {
         <DataTable title={`${d.workshop.name}: işgärler`} subtitle={label} rows={d.employees}
           cols={[{ key: 'fullName', label: 'Işgär', render: (p: any) => <Link className="link" href={`/employees/${p.id}`}>{p.fullName}</Link> }, { key: 'position', label: 'Wezipesi' }, { key: 'days', label: 'Işlän gün', num: true },
             { key: 'overtime', label: 'Goşm. sagat', num: true }, { key: 'earned', label: 'Hasaplanan', num: true }, { key: 'advances', label: 'Awans', num: true }, { key: 'balance', label: 'Galan', num: true, render: (p: any) => <span className={p.balance < 0 ? 'neg' : ''}>{fmt(p.balance)}</span> }]} />
+      </>}
       </>}
     </div>);
 }

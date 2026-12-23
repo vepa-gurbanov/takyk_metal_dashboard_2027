@@ -92,3 +92,8 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 .tfmail{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
 .linkbtn{background:none;border:0;color:var(--acc);padding:0;height:auto;cursor:pointer;font-size:13px}.linkbtn:hover{text-decoration:underline;background:none}
 @media(max-width:860px){.login2{grid-template-columns:1fr}.loginside{display:none}.loginlogo2{display:block}}
+
+/* standard prices */
+.pbadge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:600;background:#eef1f6;color:var(--muted)}.pbadge.ok{background:#e6f4ea;color:var(--green)}.pbadge.warn{background:#fff4e0;color:#b26a00}.pbadge.neg{background:#fde8e8;color:var(--red)}
+.pwarn{background:#fff4e0;color:#8a5200;padding:6px 10px;border-radius:8px;font-size:13px}.small{font-size:11.5px}
+.ptbl td input{width:100%;min-width:0}.ptbl td{padding:4px 6px}

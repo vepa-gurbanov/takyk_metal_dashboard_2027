@@ -7,12 +7,12 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { AppRole, LoginCode, Asset, Attendance, ClientPayment, Employee, EmployeeAdjust, EmployeeAdvance, Expense, MoneyRequest, Order, Project, Purchase, StockIssue, SupplierPayment, User, WorkshopPayment } from '../entities';
+import { AppRole, LoginCode, PriceItem, Asset, Attendance, ClientPayment, Employee, EmployeeAdjust, EmployeeAdvance, Expense, MoneyRequest, Order, Project, Purchase, StockIssue, SupplierPayment, User, WorkshopPayment } from '../entities';
 import { accessOf, bodyAllowed, canDo, rowAllowed } from '../access';
 
 /** table behind each route, for the workshop check of changes */
 const ROUTE_ENT: Record<string, any> = { purchases: Purchase, orders: Order, projects: Project, employees: Employee, 'money-requests': MoneyRequest, 'supplier-payments': SupplierPayment,
-  'workshop-payments': WorkshopPayment, 'client-payments': ClientPayment, assets: Asset, expenses: Expense, issues: StockIssue, attendance: Attendance, advances: EmployeeAdvance, 'employee-adjust': EmployeeAdjust };
+  'workshop-payments': WorkshopPayment, 'client-payments': ClientPayment, assets: Asset, expenses: Expense, 'price-list': PriceItem, issues: StockIssue, attendance: Attendance, advances: EmployeeAdvance, 'employee-adjust': EmployeeAdjust };
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -55,7 +55,7 @@ export class RolesGuard implements CanActivate {
     if (root.startsWith('foreign')) page = 'foreign';
     if (root === 'attendance' || root === 'advances' || root === 'employee-adjust') page = 'employees';
     const last = parts[parts.length - 1];
-    const action = read ? 'view' : req.method === 'DELETE' ? 'delete' : req.method === 'PUT' || last === 'buy' ? 'edit' : ['confirm', 'deny', 'decision'].includes(last) ? 'confirm' : 'add';
+    const action = read ? 'view' : req.method === 'DELETE' ? 'delete' : req.method === 'PUT' || last === 'buy' ? 'edit' : ['confirm', 'deny', 'decision', 'approve', 'reject'].includes(last) ? 'confirm' : 'add';
     if (!canDo(a, page, action)) deny();
     // a user tied to workshops may only change rows of his workshops
     const ent = ROUTE_ENT[root];

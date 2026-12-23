@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { map } from 'rxjs/operators';
 import { DataSource, Repository } from 'typeorm';
-import { AppRole, Attendance, ClientPayment, Employee, EmployeeAdjust, EmployeeAdvance, Expense, MoneyRequest, Order, OrderItem, Project, ProjectStage, ProjectTask, Purchase, Receipt, ReceiptImage, StockIssue, SupplierPayment, User, Workshop, WorkshopPayment, Asset } from './entities';
+import { PriceItem, AppRole, Attendance, ClientPayment, Employee, EmployeeAdjust, EmployeeAdvance, Expense, MoneyRequest, Order, OrderItem, Project, ProjectStage, ProjectTask, Purchase, Receipt, ReceiptImage, StockIssue, SupplierPayment, User, Workshop, WorkshopPayment, Asset } from './entities';
 import { Perms, parsePerms } from './permissions';
 
 /**
@@ -47,6 +47,7 @@ const RULES = new Map<any, (st: Store) => Promise<(r: any) => boolean>>([
   [MoneyRequest, async st => r => st.scope.has(r.workshopId)],
   [SupplierPayment, async st => r => st.scope.has(r.workshopId)],
   [Expense, async st => r => st.scope.has(r.workshopId)],
+  [PriceItem, async st => r => st.scope.has(r.workshopId)],
   [Asset, async st => r => st.scope.has(r.workshopId)],
   [Employee, async st => r => st.scope.has(r.workshopId)],
   [Order, async st => r => st.scope.has(r.workshopId)],

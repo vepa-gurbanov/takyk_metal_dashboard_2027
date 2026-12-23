@@ -16,6 +16,7 @@ import { OrdersController } from './orders.controller';
 import { BuyersController } from './buyers.controller';
 import { ExpensesController, ForeignCashController, ForeignOrdersController } from './foreign.controller';
 import { ProductsController, ProjectDetailController } from './catalog.controller';
+import { PriceListController } from './price-list.controller';
 import { ACCOUNTANT_HIDDEN, DEFAULT_ROLES, WORKSHOP_ROLES, parsePerms, workshopRolePerms } from './permissions';
 import { PriceMaskInterceptor } from './access';
 import { als, installScopeFilter, ScopeInterceptor } from './access';
@@ -39,7 +40,7 @@ const WORKSHOPS: [string, string][] = [['Merkezi ofis', 'MO'], ['Metal seh', 'MS
     TypeOrmModule.forFeature(ALL_ENTITIES),
   ],
   controllers: [
-    AuthController, UsersController, RolesController, AdminController, PurchasesController, IssuesController, MoneyConfirmController, ReportsController, OrdersController, EmployeesController, AttendanceController, AdvancesController, EmployeeAdjustController, BuyersController, ProductsController, ProjectDetailController, ExpensesController, ForeignOrdersController, ForeignCashController, MealsController, WorkshopNamesController,
+    AuthController, UsersController, RolesController, AdminController, PurchasesController, IssuesController, MoneyConfirmController, ReportsController, OrdersController, EmployeesController, AttendanceController, AdvancesController, EmployeeAdjustController, BuyersController, ProductsController, ProjectDetailController, ExpensesController, ForeignOrdersController, ForeignCashController, MealsController, WorkshopNamesController, PriceListController,
     crud('foreign-factories', ForeignFactory),
     crud('workshops', Workshop),
     crud('suppliers', Supplier), crud('clients', Client), crud('projects', Project),
@@ -52,6 +53,8 @@ export class AppModule implements OnModuleInit {
   constructor(@InjectRepository(Workshop) private ws: Repository<Workshop>, @InjectRepository(User) private users: Repository<User>, @InjectRepository(AppRole) private roles: Repository<AppRole>) {}
   async onModuleInit() {
     // the workshop pages got their own right: every role keeps what it had through "Hasabatlar", except the accountant
+    // standard prices: workshop roles write them, built-in roles get their default, custom roles may view if they see workshop pages
+    for (const r of await this.roles.find()) { const p = parsePerms(r.perms); if (!('price-list' in p)) { p['price-list'] = r.key.startsWith('ws-') ? ['view', 'add', 'edit'] : (DEFAULT_ROLES.find(d => d.key === r.key)?.perms['price-list'] || (p['workshops'] || []).filter(x => x === 'view')); r.perms = JSON.stringify(p); await this.roles.save(r); } }
     for (const r of await this.roles.find()) { const p = parsePerms(r.perms); if (!('workshops' in p)) { p['workshops'] = r.key === 'accountant' ? [] : (p['reports'] || []).filter(x => x === 'view'); r.perms = JSON.stringify(p); await this.roles.save(r); } }
     for (const r of DEFAULT_ROLES) {
       const old = await this.roles.findOneBy({ key: r.key });

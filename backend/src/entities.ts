@@ -21,6 +21,24 @@ const Bool = (def = false) => Column({ type: 'boolean', default: def });
   @Str(true) totpSecret: string; @Str(true) totpPending: string; @Int(true) totpLastStep: number;
   @Column({ type: 'simple-json', nullable: true }) backupCodes: string[];  // sha-256 of unused one-time backup codes
 }
+/**
+ * Standard price of a workshop product, approved by the executives. The price is per unit (m², sany, m...);
+ * one set (komplekt) holds setQty units and needs laborHours of work and the listed materials.
+ */
+@Entity() export class PriceItem {
+  @PrimaryGeneratedColumn() id: number;
+  @Int() workshopId: number; @Str(true) code: string; @Str() name: string; @Str(true) category: string;
+  @Column({ type: 'varchar', default: 'm²' }) unit: string; @Num() price: number; @Column({ type: 'varchar', default: 'USD' }) currency: string;
+  @Column({ type: 'varchar', default: '1 komplekt' }) setName: string; @Num() setQty: number;            // units in one set (e.g. 3.8 m²)
+  @Num(true) laborHours: number; @Num(true) workers: number; @Num(true) laborRate: number;            // man-hours per set, people, Manat per hour
+  @Column({ type: 'simple-json', nullable: true }) materials: { name: string; unit: string; qty: number; price: number }[];   // per set, Manat
+  @Num(true) otherCost: number; @Str(true) otherNote: string; @Num(true) fxRate: number;             // other cost per set (Manat); Manat per 1 USD
+  @Str(true) note: string;
+  @Column({ type: 'varchar', default: 'draft' }) status: string;                                    // draft | pending | approved | rejected
+  @Column({ type: 'simple-json', nullable: true }) approved: any;                                    // what was approved last (price, norms)
+  @Str(true) approvedAt: string; @Int(true) approvedById: number; @Int(true) createdById: number; @Str(true) updatedAt: string;
+  @Column({ type: 'simple-json', nullable: true }) history: { at: string; by: number; action: string; price?: number; note?: string }[];
+}
 /** a code sent by e-mail: for logging in, or for confirming a new e-mail address */
 @Entity() export class LoginCode {
   @PrimaryGeneratedColumn() id: number;
@@ -285,4 +303,4 @@ const Bool = (def = false) => Column({ type: 'boolean', default: def });
   @PrimaryGeneratedColumn() id: number;
   @Column({ type: 'varchar', unique: true }) key: string; @Str(true) value: string;
 }
-export const ALL_ENTITIES = [LoginCode, MealProduct, MealDish, MealMenu, MealCount, MealDay, MealUse, MealSetting, EmployeeAdjust, ProjectTask, Expense, ForeignFactory, ForeignOrder, ForeignItem, ForeignPayment, ForeignAllocation, ForeignCashIn, ProjectStage, AppRole, Order, OrderItem, Receipt, ReceiptImage, Employee, Attendance, EmployeeAdvance, User, Workshop, Supplier, Client, Project, Item, Purchase, MoneyRequest, SupplierPayment, WorkshopPayment, ClientPayment, StockIssue, Asset];
+export const ALL_ENTITIES = [PriceItem, LoginCode, MealProduct, MealDish, MealMenu, MealCount, MealDay, MealUse, MealSetting, EmployeeAdjust, ProjectTask, Expense, ForeignFactory, ForeignOrder, ForeignItem, ForeignPayment, ForeignAllocation, ForeignCashIn, ProjectStage, AppRole, Order, OrderItem, Receipt, ReceiptImage, Employee, Attendance, EmployeeAdvance, User, Workshop, Supplier, Client, Project, Item, Purchase, MoneyRequest, SupplierPayment, WorkshopPayment, ClientPayment, StockIssue, Asset];
