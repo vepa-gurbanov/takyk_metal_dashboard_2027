@@ -1,5 +1,6 @@
 import { rolesOf } from './access';
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import { passwordProblem } from './auth/session';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -27,10 +28,14 @@ const pickRoles = (b: any, fallback: string) => { const rs = Array.from(new Set(
 export class UsersController {
   constructor(@InjectRepository(User) private repo: Repository<User>) {}
   /** every signed-in user may list people (needed for drop-downs); only admins edit */
-  @Get() async list() { return (await this.repo.find({ order: { id: 'ASC' } })).map(safe); }
+  @Get() async list(@Req() req: any) {
+    const us = await this.repo.find({ order: { id: 'ASC' } });
+    return req.access?.isAdmin ? us.map(safe) : us.map(u => ({ id: u.id, fullName: u.fullName, active: u.active }));   // others need only the names
+  }
   @Post() async create(@Body() b: any) {
     if (!b.username || !b.password || !b.fullName) throw new BadRequestException('Ady, ulanyjy ady we parol gerek');
-    return safe(await this.repo.save(this.repo.create({ username: b.username.trim(), fullName: b.fullName, email: (b.email || '').trim().toLowerCase() || null, emailVerified: !!b.email, ...pickRoles(b, 'buyer'), active: b.active !== false, passwordHash: bcrypt.hashSync(b.password, 10) } as Partial<User>)));
+    const bad = passwordProblem(b.password, b.username); if (bad) throw new BadRequestException(bad);
+    return safe(await this.repo.save(this.repo.create({ username: b.username.trim(), fullName: b.fullName, email: (b.email || '').trim().toLowerCase() || null, emailVerified: !!b.email, ...pickRoles(b, 'buyer'), active: b.active !== false, mustChangePassword: true, passwordHash: bcrypt.hashSync(b.password, 10) } as Partial<User>)));
   }
   /** there must always be at least one active administrator */
   private async keepAdmin(id: number, role: string, active: boolean) {
@@ -46,11 +51,14 @@ export class UsersController {
     for (const k of ['fullName', 'active', 'username']) if (b[k] !== undefined) d[k] = b[k];
     if (rr) Object.assign(d, rr);
     if (b.email !== undefined) { const e = String(b.email || '').trim().toLowerCase(); d.email = e || null; d.emailVerified = !!e; }   // an address typed by the admin is trusted
-    if (b.password) d.passwordHash = bcrypt.hashSync(b.password, 10);
+    if (b.password) {   // a password chosen by the admin is temporary: the user replaces it at the next login
+      const bad = passwordProblem(b.password, b.username || old?.username); if (bad) throw new BadRequestException(bad);
+      Object.assign(d, { passwordHash: bcrypt.hashSync(b.password, 10), mustChangePassword: true, sessionVersion: (old?.sessionVersion || 0) + 1 });
+    }
     await this.repo.update(+id, d); return safe(await this.repo.findOneBy({ id: +id }));
   }
   /** lost phone / new phone: the user sets up his second step again at the next login */
-  @Post(':id/reset-2fa') async reset2fa(@Param('id') id: string) { await this.repo.update(+id, { totpSecret: null as any, totpPending: null as any, totpLastStep: null as any, backupCodes: null as any, emailVerified: false }); return safe((await this.repo.findOneBy({ id: +id }))!); }
+  @Post(':id/reset-2fa') async reset2fa(@Param('id') id: string) { await this.repo.increment({ id: +id }, 'sessionVersion', 1); await this.repo.update(+id, { totpSecret: null as any, totpPending: null as any, totpLastStep: null as any, backupCodes: null as any, emailVerified: false }); return safe((await this.repo.findOneBy({ id: +id }))!); }
   @Delete(':id') async remove(@Param('id') id: string) { await this.keepAdmin(+id, 'admin', false); await this.repo.update(+id, { active: false }); return { ok: true }; }
 }
 
@@ -87,6 +95,7 @@ export class AdminController {
   constructor(private ds: DataSource) {}
   @Post('reset')
   async reset() {
+    if (String(process.env.ALLOW_RESET || '').toLowerCase() !== 'on') throw new ForbiddenException('Ähli maglumaty pozmak ýapyk. Gerek bolsa backend/.env faýlynda ALLOW_RESET=on ýazyň we soňra aýryň.');
     for (const e of ALL_ENTITIES) { if (e === User || e === Workshop || e === AppRole) continue; await this.ds.getRepository(e).clear(); }
     try { await this.ds.query("DELETE FROM sqlite_sequence WHERE name NOT IN ('user','workshop','app_role')"); } catch {}
     return { ok: true };

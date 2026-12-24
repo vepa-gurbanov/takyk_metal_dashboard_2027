@@ -19,6 +19,8 @@ const Bool = (def = false) => Column({ type: 'boolean', default: def });
   // second login step (2FA): authenticator app (Google Authenticator / Duo Mobile) and/or a code sent to Gmail
   @Str(true) email: string; @Bool(false) emailVerified: boolean;
   @Str(true) totpSecret: string; @Str(true) totpPending: string; @Int(true) totpLastStep: number;
+  @Column({ type: 'integer', default: 0 }) sessionVersion: number;          // +1 = every open session of this user ends
+  @Bool(false) mustChangePassword: boolean;                                // set by the admin or a published password: nothing else works until changed
   @Column({ type: 'simple-json', nullable: true }) backupCodes: string[];  // sha-256 of unused one-time backup codes
 }
 /**

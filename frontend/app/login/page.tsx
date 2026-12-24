@@ -14,13 +14,13 @@ export default function Login() {
   const [info, setInfo] = useState<any>(null); const [code, setCode] = useState(''); const [useBackup, setUseBackup] = useState(false);
   const [sent, setSent] = useState(''); const [done, setDone] = useState<any>(null);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const enter = (r: any) => { localStorage.setItem('token', r.token); localStorage.setItem('user', JSON.stringify(r.user)); router.replace(homePath()); };
+  const enter = (r: any) => { localStorage.removeItem('token'); localStorage.setItem('user', JSON.stringify(r.user)); router.replace(homePath()); };
   const run = async (f: () => Promise<any>) => { setBusy(true); setErr(''); try { await f(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
 
   const submitPass = (e: FormEvent) => { e.preventDefault(); run(async () => {
     const r = await api('/auth/login', { method: 'POST', body: { username, password } });
     if (r.stage === 'done') return enter(r);
-    setInfo(r); setCode(''); setUseBackup(false); setSent(r.sent ? r.email : ''); setStage(r.stage);
+    setInfo(r); setCode(''); setUseBackup(false); setSent(r.sent ? r.email : ''); setErr(r.mailError || ''); setStage(r.stage);
   }); };
   const submitCode = (e: FormEvent) => { e.preventDefault(); run(async () => {
     const r = await api('/auth/code/verify', { method: 'POST', body: { ticket: info.ticket, code } });

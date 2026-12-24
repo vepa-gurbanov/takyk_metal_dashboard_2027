@@ -1,12 +1,15 @@
 // Usage: node demo/seed-demo.mjs [API_URL] [ADMIN_USER] [ADMIN_PASSWORD]
-// WIPES all business data (keeps users + workshops) and loads fake data for 2025-2026.
+// WIPES all business data (keeps users + workshops) and loads fake data for 2025-2026. Needs ALLOW_RESET=on in backend/.env (remove it afterwards).
 // Asks for the login code (2nd step) in this window.
 import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 const API = process.argv[2] || 'http://localhost:4000';
 const D = JSON.parse(readFileSync(new URL('./demo-data.json', import.meta.url), 'utf8'));
-let token = '';
+let session = '';   // the session cookie
+const DEMO_PASSWORD = 'Demo-' + randomBytes(6).toString('hex');   // temporary: every person sets an own one at the first login
 async function call(path, method = 'GET', body) {
-  const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(session ? { Cookie: session } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const c = r.headers.getSetCookie().find(x => x.startsWith('tm_session=')); if (c) session = c.split(';')[0];
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error(`${method} ${path} -> ${r.status} ${JSON.stringify(j?.message ?? j)}\n${JSON.stringify(body)}`);
   return j;
@@ -17,14 +20,14 @@ const nn = v => (v === undefined || v === '' ? null : v);
 // login: password, then the 6-digit code (authenticator app, Gmail or a backup code) typed in this window
 {
   const r = await call('/auth/login', 'POST', { username: process.argv[3] || 'admin', password: process.argv[4] || 'admin123' });
-  if (r.stage === 'done') token = r.token;
+  if (r.stage === 'done') { /* session cookie received */ }
   else if (r.stage === 'setup') { console.error('Bu ulanyjy üçin ikinji ädim heniz sazlanmadyk: ilki brauzerde bir gezek giriň (http://localhost:3000/login), soňra gaýtadan işlediň.'); process.exit(1); }
   else {
     const { createInterface } = await import('node:readline/promises');
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     if (r.methods.includes('email') && !r.methods.includes('totp') && !r.sent) await call('/auth/code/send', 'POST', { ticket: r.ticket });
     const code = (await rl.question(r.methods.includes('totp') ? 'Programmadaky (Google Authenticator / Duo Mobile) 6 sanly kod: ' : `Gmail-e (${r.email}) gelen 6 sanly kod: `)).trim(); rl.close();
-    token = (await call('/auth/code/verify', 'POST', { ticket: r.ticket, code })).token;
+    await call('/auth/code/verify', 'POST', { ticket: r.ticket, code });
   }
 }
 console.log('Logged in. Wiping old data...');
@@ -33,7 +36,7 @@ await call('/admin/reset', 'POST');
 // users (people accounts) + a boss
 let users = await call('/users');
 const ensureUser = async (fullName, username, role) => {
-  if (!users.find(u => u.username === username)) await call('/users', 'POST', { fullName, username, role, password: 'demo123' });
+  if (!users.find(u => u.username === username)) await call('/users', 'POST', { fullName, username, role, password: DEMO_PASSWORD });
 };
 await ensureUser('Boss', 'boss', 'boss');
 for (const name of Object.values(D.persons)) await ensureUser(name, slug(name), 'buyer');
@@ -140,7 +143,7 @@ for (const e of D.timeline) {
   for (const r of adjRows) await call('/employee-adjust', 'POST', r);
   console.log(`Employees: ${count}, attendance exceptions: ${att.length}, advances: ${adv.length}`);
 }
-console.log('Done. Demo logins: boss / demo123, and each person (e.g. vepa.gurbanov / demo123).');
+console.log(`Done. New demo users (boss, vepa.gurbanov...) got the temporary password ${DEMO_PASSWORD}; users that already existed keep theirs.`);
 
 // ---- project stages (tapgyrlar): spread evenly, then progress set so that some are fine, some slightly behind, some late ----
 {

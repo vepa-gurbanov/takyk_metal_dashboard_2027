@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DataTable, { Col } from '@/components/DataTable';
@@ -27,7 +28,7 @@ function PriceChart({ prices }: { prices: any[] }) {
   })}</div>;
 }
 
-export default function ProductPage({ params }: { params: { name: string } }) {
+export default function ProductPage() { const params = useParams<{ name: string }>();
   const name = decodeURIComponent(params.name);
   const pb = usePeriodBar('all'); const lk = useLookups(['workshops']); const [ws, setWs] = useState('');
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [tab, setTab] = useState<'sum' | 'hist' | 'price'>('sum'); const [minQ, setMinQ] = useState(''); const [msg, setMsg] = useState('');

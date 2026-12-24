@@ -88,7 +88,9 @@ export async function rowAllowed(ds: DataSource, scope: number[], ent: any, id: 
 }
 /** is a new / changed row (request body) inside the user's workshops? */
 export async function bodyAllowed(ds: DataSource, scope: number[], ent: any, body: any) {
-  if (!body || typeof body !== 'object') return true; const s = new Set(scope); const st: Store = { scope: s, cache: new Map(), ds };
+  if (!body || typeof body !== 'object') return true;
+  if (Array.isArray(body.rows)) { for (const r of body.rows) if (!(await bodyAllowed(ds, scope, ent, { ...r, rows: undefined }))) return false; }   // bulk: every row
+  const s = new Set(scope); const st: Store = { scope: s, cache: new Map(), ds };
   const has = (k: string) => body[k] !== undefined && body[k] !== null && body[k] !== '';
   if (ent === WorkshopPayment) return !(has('fromWorkshopId') || has('toWorkshopId')) || s.has(+body.fromWorkshopId) || s.has(+body.toWorkshopId);
   if (has('workshopId') && !s.has(+body.workshopId)) return false;

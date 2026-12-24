@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -12,7 +13,7 @@ const dayName = (d: string) => WD[(new Date(d + 'T00:00:00Z').getUTCDay() + 6) %
 const DAY_OPT: [string, string][] = [['', 'Adaty (işledi, 1)'], ['1', '1: işledi'], ['0.5', '0,5: ýarym gün'], ['0', '0: işlemedi']];
 
 import ProjectSelect from '@/components/ProjectSelect';
-export default function EmployeeRoom({ params }: { params: { id: string } }) {
+export default function EmployeeRoom() { const params = useParams<{ id: string }>();
   const id = params.id;
   const [year, setYear] = useState(new Date().getFullYear()); const [month, setMonth] = useState(today().slice(0, 7));
   const [d, setD] = useState<any>(null); const [err, setErr] = useState('');
