@@ -7,16 +7,17 @@ import { api } from '@/lib/api';
  * by QR code, or a Gmail address confirmed by a code. With `ticket` it runs right after the password (first login);
  * without it, for the signed-in user (Howpsuzlyk page).
  */
-export function TwoFactorSetup({ ticket, defaultEmail = '', mail = true, only, onDone }: { ticket?: string; defaultEmail?: string; mail?: boolean; only?: 'totp' | 'email'; onDone: (r: any) => void }) {
+export function TwoFactorSetup({ ticket, password, defaultEmail = '', mail = true, only, onDone }: { ticket?: string; password?: string; defaultEmail?: string; mail?: boolean; only?: 'totp' | 'email'; onDone: (r: any) => void }) {
   const [mode, setMode] = useState<'totp' | 'email' | null>(only || null);
   const [qr, setQr] = useState<any>(null); const [email, setEmail] = useState(defaultEmail); const [sent, setSent] = useState<any>(null);
   const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<any>) => { setBusy(true); setErr(''); try { await f(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
-  const startTotp = () => run(async () => { setMode('totp'); setCode(''); setQr(await api('/auth/setup/totp/start', { method: 'POST', body: { ticket } })); });
+  const startTotp = () => run(async () => { setMode('totp'); setCode(''); setQr(await api('/auth/setup/totp/start', { method: 'POST', body: { ticket, password } })); });
   const confirmTotp = () => run(async () => onDone(await api('/auth/setup/totp/confirm', { method: 'POST', body: { ticket, code } })));
-  const sendMail = () => run(async () => { setSent(await api('/auth/setup/email/start', { method: 'POST', body: { ticket, email } })); setCode(''); });
+  const sendMail = () => run(async () => { setSent(await api('/auth/setup/email/start', { method: 'POST', body: { ticket, password, email } })); setCode(''); });
   const confirmMail = () => run(async () => onDone(await api('/auth/setup/email/confirm', { method: 'POST', body: { ticket, code } })));
   return <div className="tf">
+    {only === 'totp' && !qr && <button type="button" className="primary" onClick={startTotp} disabled={busy}>{busy ? '...' : 'QR kody görkez'}</button>}
     {!only && <div className="tfchoice">
       <button type="button" className={'tfopt' + (mode === 'totp' ? ' on' : '')} onClick={startTotp} disabled={busy}>
         <b>📱 Programma</b><span>Google Authenticator ýa-da Duo Mobile: QR kody skanirläň</span></button>

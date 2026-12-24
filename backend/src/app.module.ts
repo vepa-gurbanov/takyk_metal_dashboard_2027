@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 import { ALL_ENTITIES, AppRole, Asset, Client, ClientPayment, MoneyRequest, Project, Supplier, SupplierPayment, User, Workshop, WorkshopPayment, Item, Purchase, StockIssue, ForeignFactory, ForeignCashIn } from './entities';
 import { AuthController, JwtAuthGuard, RolesGuard } from './auth/auth';
 import { crud } from './crud';
@@ -17,6 +18,8 @@ import { BuyersController } from './buyers.controller';
 import { ExpensesController, ForeignCashController, ForeignOrdersController } from './foreign.controller';
 import { ProductsController, ProjectDetailController } from './catalog.controller';
 import { ACCOUNTANT_HIDDEN, DEFAULT_ROLES, WORKSHOP_ROLES, parsePerms, workshopRolePerms } from './permissions';
+import { VisitLog } from './visit-log';
+import { VisitsController } from './visits.controller';
 import { PriceMaskInterceptor } from './access';
 import { als, installScopeFilter, ScopeInterceptor } from './access';
 
@@ -34,19 +37,19 @@ const WORKSHOPS: [string, string][] = [['Merkezi ofis', 'MO'], ['Metal seh', 'MS
 
 @Module({
   imports: [
-    JwtModule.register({ global: true, secret: process.env.JWT_SECRET || 'dev-secret-change-me', signOptions: { expiresIn: '12h' } }),
+    JwtModule.register({ global: true, secret: process.env.JWT_SECRET, signOptions: { expiresIn: '12h', algorithm: 'HS256' }, verifyOptions: { algorithms: ['HS256'] } }),
     TypeOrmModule.forRoot({ type: 'sqljs', location: process.env.DB_PATH || 'data.sqlite', autoSave: true, entities: ALL_ENTITIES, synchronize: true }),
     TypeOrmModule.forFeature(ALL_ENTITIES),
   ],
   controllers: [
-    AuthController, UsersController, RolesController, AdminController, PurchasesController, IssuesController, MoneyConfirmController, ReportsController, OrdersController, EmployeesController, AttendanceController, AdvancesController, EmployeeAdjustController, BuyersController, ProductsController, ProjectDetailController, ExpensesController, ForeignOrdersController, ForeignCashController, MealsController, WorkshopNamesController,
+    AuthController, VisitsController, UsersController, RolesController, AdminController, PurchasesController, IssuesController, MoneyConfirmController, ReportsController, OrdersController, EmployeesController, AttendanceController, AdvancesController, EmployeeAdjustController, BuyersController, ProductsController, ProjectDetailController, ExpensesController, ForeignOrdersController, ForeignCashController, MealsController, WorkshopNamesController,
     crud('foreign-factories', ForeignFactory),
     crud('workshops', Workshop),
     crud('suppliers', Supplier), crud('clients', Client), crud('projects', Project),
     crud('money-requests', MoneyRequest), crud('supplier-payments', SupplierPayment),
     crud('workshop-payments', WorkshopPayment), crud('client-payments', ClientPayment), crud('assets', Asset),
   ],
-  providers: [StockService, MealService, JwtAuthGuard, RolesGuard, { provide: APP_INTERCEPTOR, useClass: ScopeInterceptor }, { provide: APP_INTERCEPTOR, useClass: PriceMaskInterceptor }],
+  providers: [VisitLog, StockService, MealService, JwtAuthGuard, RolesGuard, { provide: APP_INTERCEPTOR, useClass: ScopeInterceptor }, { provide: APP_INTERCEPTOR, useClass: PriceMaskInterceptor }],
 })
 export class AppModule implements OnModuleInit {
   constructor(@InjectRepository(Workshop) private ws: Repository<Workshop>, @InjectRepository(User) private users: Repository<User>, @InjectRepository(AppRole) private roles: Repository<AppRole>) {}
@@ -74,7 +77,9 @@ export class AppModule implements OnModuleInit {
     // users saved before "many roles": their single role becomes the list
     for (const u of await this.users.find()) if (!Array.isArray(u.roles) || !u.roles.length) { u.roles = [u.role]; await this.users.save(u); }
     if ((await this.users.count()) === 0) {
-      await this.users.save(this.users.create({ username: process.env.ADMIN_USERNAME || 'admin', fullName: 'Administrator', role: 'admin', active: true, passwordHash: bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'admin123', 10) }));
+      const first = process.env.ADMIN_PASSWORD || randomBytes(9).toString('base64url');
+      if (!process.env.ADMIN_PASSWORD) console.log(`\nIlkinji giriş: ${process.env.ADMIN_USERNAME || 'admin'} / ${first} (girende çalşyň)\n`);
+      await this.users.save(this.users.create({ username: process.env.ADMIN_USERNAME || 'admin', fullName: 'Administrator', role: 'admin', active: true, mustChangePassword: true, passwordHash: bcrypt.hashSync(first, 10) }));
     }
   }
 }

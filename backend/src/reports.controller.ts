@@ -258,10 +258,12 @@ export class ReportsController {
   }
 
   @Get('partners/:kind') async partners(@Param('kind') kind: string, @Query('from') from?: string, @Query('to') to?: string) {
+    if (!['suppliers', 'clients'].includes(kind)) throw new NotFoundException();
     return (await this.partnerData(kind, from, to)).map(({ rows, payments, info, ...t }) => ({ id: info.id, ...t }));
   }
 
   @Get('partners/:kind/:id') async partner(@Param('kind') kind: string, @Param('id') id: string, @Query('from') from?: string, @Query('to') to?: string) {
+    if (!['suppliers', 'clients'].includes(kind)) throw new NotFoundException();
     const x = (await this.partnerData(kind, from, to)).find(p => p.info.id === +id);
     if (!x) throw new NotFoundException();
     return x;

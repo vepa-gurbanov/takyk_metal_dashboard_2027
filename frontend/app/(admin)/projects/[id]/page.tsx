@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -31,7 +32,7 @@ function Gantt({ stages }: { stages: any[] }) {
     </div>);
 }
 
-export default function ProjectPage({ params }: { params: { id: string } }) {
+export default function ProjectPage() { const params = useParams<{ id: string }>();
   const id = params.id; const pb = usePeriodBar('all');
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [tab, setTab] = useState<Tab>('sum'); const [form, setForm] = useState<any | null>(null); const [gen, setGen] = useState<any | null>(null); const [openStage, setOpenStage] = useState<number | null>(null); const [task, setTask] = useState<any | null>(null); const [reason, setReason] = useState<any | null>(null);
   const load = () => api(`/projects/${id}/overview` + pb.query()).then(setD).catch(e => setErr(e.message));

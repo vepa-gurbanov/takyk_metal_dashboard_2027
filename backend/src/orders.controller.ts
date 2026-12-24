@@ -4,15 +4,17 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { JwtAuthGuard, RolesGuard } from './auth/auth';
 import { AppRole, Item, MealProduct, Order, OrderItem, Project, Purchase, Receipt, ReceiptImage, Supplier, User, Workshop } from './entities';
 import { extTotal, today, total, wtot } from './calc';
 import { parsePerms } from './permissions';
 
 export const orderCode = (id: number) => 'T-' + String(id).padStart(4, '0');
-const UPLOAD_DIR = process.env.UPLOAD_DIR || join(process.cwd(), 'uploads');
+const UPLOAD_DIR = resolve(process.env.UPLOAD_DIR || 'uploads');
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+/** the file's first bytes must match the picture type it claims to be */
+const isPicture = (b: Buffer, mime: string) => ({ 'image/jpeg': b.subarray(0, 3).toString('hex') === 'ffd8ff', 'image/png': b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a', 'image/gif': /^GIF8[79]a/.test(b.subarray(0, 6).toString('latin1')), 'image/webp': b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' }[mime] || false);
 const r2 = (n: number) => Math.round((n || 0) * 100) / 100;
 const r3 = (n: number) => Math.round((n || 0) * 1000) / 1000;
 const LINE_FIELDS = ['itemName', 'unit', 'qty', 'projectId', 'destWorkshopId', 'warehouseQty', 'note', 'mealProductId'];
@@ -138,7 +140,8 @@ export class OrdersController {
     return { ok: true };
   }
 
-  @Delete(':id') async remove(@Param('id') id: string) {
+  @Delete(':id') async remove(@Param('id') id: string, @Req() req: any) {
+    await this.mine(+id, req);
     const rs = await this.receipts.find({ where: { orderId: +id } });
     for (const r of rs) await this.dropReceipt(r.id);
     await this.lines.delete({ orderId: +id } as any); await this.orders.delete(+id);
@@ -216,7 +219,9 @@ export class OrdersController {
     for (const im of await this.images.find({ where: { receiptId: rid } })) { try { unlinkSync(join(UPLOAD_DIR, im.filename)); } catch {} }
     await this.images.delete({ receiptId: rid } as any); await this.purchases.delete({ receiptId: rid } as any); await this.receipts.delete(rid);
   }
-  @Delete('receipts/:rid') async removeReceipt(@Param('rid') rid: string) { await this.dropReceipt(+rid); return { ok: true }; }
+  @Delete('receipts/:rid') async removeReceipt(@Param('rid') rid: string, @Req() req: any) {
+    const r = await this.receipts.findOneBy({ id: +rid }); if (!r) throw new NotFoundException();
+    await this.mine(r.orderId, req); await this.dropReceipt(+rid); return { ok: true }; }
 
   // ---- invoice photos ----
   @Post('receipts/:rid/images') async addImage(@Param('rid') rid: string, @Body() b: any, @Req() req: any) {
@@ -226,6 +231,7 @@ export class OrdersController {
     const ext = EXT[mime]; if (!ext) throw new BadRequestException('Diňe surat (JPG, PNG, WEBP) ýükläp bolýar');
     const buf = Buffer.from(String(raw || ''), 'base64'); if (!buf.length) throw new BadRequestException('Faýl boş');
     if (buf.length > 10 * 1024 * 1024) throw new BadRequestException('Surat 10 MB-dan uly');
+    if (!isPicture(buf, mime)) throw new BadRequestException('Bu faýl surat däl');
     if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true });
     const filename = randomBytes(12).toString('hex') + '.' + ext; writeFileSync(join(UPLOAD_DIR, filename), buf);
     return this.images.save(Object.assign(new ReceiptImage(), { receiptId: r.id, orderId: r.orderId, filename, originalName: String(b.name || '').slice(0, 120) || null, mime, size: buf.length, uploadedAt: new Date().toISOString(), uploadedById: req.user.id }));

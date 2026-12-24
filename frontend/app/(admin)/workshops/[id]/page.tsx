@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -10,7 +11,7 @@ import { useFx } from '@/lib/fx';
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const MODES: [string, string][] = [['day', 'Gün'], ['week', 'Hepde'], ['month', 'Aý'], ['year', 'Ýyl'], ['range', 'Aralyk']];
 
-export default function WorkshopPage({ params }: { params: { id: string } }) {
+export default function WorkshopPage() { const params = useParams<{ id: string }>();
   const t = today();
   const [mode, setMode] = useState('month'); const [day, setDay] = useState(t); const [month, setMonth] = useState(t.slice(0, 7)); const [year, setYear] = useState(+t.slice(0, 4));
   const [from, setFrom] = useState(t.slice(0, 8) + '01'); const [to, setTo] = useState(t);

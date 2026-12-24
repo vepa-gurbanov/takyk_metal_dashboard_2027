@@ -16,7 +16,7 @@ cp .env.example .env.local  # NEXT_PUBLIC_API_URL=http://localhost:4000
 npm install
 npm run dev                 # http://localhost:3000
 ```
-Ilkinji giriş: `admin` / `admin123` (.env-de ADMIN_USERNAME, ADMIN_PASSWORD). Ilkinji gezek 6 seh awtomatik döreýär.
+Ilkinji giriş: `admin` we backend penjiresinde görkezilen bir gezeklik parol (ýa-da .env-däki ADMIN_PASSWORD); girende çalyşmaly. Ilkinji gezek 6 seh awtomatik döreýär.
 
 ## Rollar
 - **admin** — ählisi, ulanyjylar we sehler.
@@ -37,9 +37,9 @@ Kod ýazyldy, emma awtor tarapyndan işledilip synalmady (gurmak üçin internet
 ## Demo maglumat (2025-2026)
 API işläp duranda (başga terminalda):
 ```bash
-node demo/seed-demo.mjs http://localhost:4000 admin admin123
+node demo/seed-demo.mjs http://localhost:4000 admin PAROLYŇYZ
 ```
-Bu buýruk **ähli iş maglumatlaryny pozýar** (ulanyjylar we sehler galýar) we 2025-2026 üçin toslama maglumat ýükleýär (~700 satyn alyş, ammar hereketleri, pul soraglary, tölegler, proýektler). Demo girişler: `boss` / `demo123`, `vepa.gurbanov` / `demo123` we ş.m.
+Bu buýruk **ähli iş maglumatlaryny pozýar** (ulanyjylar we sehler galýar) we 2025-2026 üçin toslama maglumat ýükleýär (~700 satyn alyş, ammar hereketleri, pul soraglary, tölegler, proýektler). Täze demo ulanyjylaryň wagtlaýyn paroly skriptiň ahyrynda görkezilýär. Öňünden `backend/.env`-de `ALLOW_RESET=on` gerek (soňra aýryň).
 Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 
 ## Täze mümkinçilikler (Takyk Metal)
@@ -75,7 +75,7 @@ Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 - **Harytlar** (`/products`): ady boýunça toparlanan statistika, filtrler; her harydyň sahypasy: üpjünçi/adam/seh/proýekt boýunça, baha üýtgemegi, ammar we iň az mukdar.
 - **Proýekt sahypasy** (`/projects/<id>`): statistika we maliýe, tapgyrlar (Gantt + tablisa: gyzyl = gijikýär, açyk gyzyl = ýeňil yza galdy, ýaşyl = gowy, çal = başlanmady), alnan harytlar, azalan/almaly harytlar, tölegler.
 - Rol sahypasynda täze rugsatlar: "Satyn alyjylar" (Tassyklamak = hemmeleriň hasabyny görmek) we "Harytlar".
-- Demo maglumat üçin ýene: `node demo\seed-demo.mjs http://localhost:4000 admin admin123`
+- Demo maglumat üçin ýene: `node demo\seed-demo.mjs http://localhost:4000 admin PAROLYŇYZ`
 
 
 ## Täze (2026-12-19): goşmaçalar, kassalar, daşary ýurt, aýlyk
@@ -144,3 +144,16 @@ Diňe pozmak üçin: admin hökmünde `POST /admin/reset`.
 - Gorag: 8 nädogry synanyşykdan soň 15 minut garaşmaly; programma kody diňe bir gezek işleýär; e-poçta kody 10 minut işleýär.
 - `backend/.env` indi hakykatdan okalýar (öň okalmaýardy): `JWT_SECRET` üýtgese hemmeler täzeden girer.
 - Täze paketler: backend-de `npm install` işlediň (nodemailer, qrcode).
+
+## Howpsuzlyk (2026-12-23)
+- **Diňe şu kompýuter:** API we UI indi `127.0.0.1`-de işleýär. Tora açmak üçin `backend/.env`-de `HOST=0.0.0.0` goýuň, öňünde HTTPS (Caddy / nginx) we `TRUST_PROXY=1` ulanyň, `CORS_ORIGIN`-e `https://...` salgyny ýazyň.
+- **Parollar:** azyndan 10 harp. README-däki köne parollar (`admin123`, `demo123`) we administratoryň goýan paroly girende hökman çalyşdyrylýar.
+- **Sessiýa:** HttpOnly cookie. Parol ýa-da ikinji ädim üýtgese, beýleki ähli açyk sessiýalar ýapylýar.
+- **`JWT_SECRET`** hökmany (azyndan 32 harp), ýogsam API açylmaýar.
+- **`POST /admin/reset`** diňe `ALLOW_RESET=on` bolanda işleýär.
+- Hakyky ulanyş üçin: `npm run build`, soňra backend-de `npm run start:prod`, frontend-de `npm start`.
+
+## Myhmanlar (2026-12-23)
+- Saýta giren her adam ýazylýar: wagty, IP salgysy, ulanyjy (ýa-da «Myhman»), açan sahypasy, enjamy, brauzeri, ekrany, dili, wagt guşagy, nireden geleni; şeýle hem üstünlikli we nädogry girişler. Diňe administrator görýär: **Sazlamalar → Myhmanlar**.
+- Ýazgylar `backend/visits.jsonl` faýlynda, 90 günden soň özi pozulýar (`backend/.env`: `VISIT_DAYS`).
+- nginx / Caddy arkasynda `TRUST_PROXY=1` hökman, ýogsam hemmäniň IP-si birmeňzeş (proksiniňki) görünýär.

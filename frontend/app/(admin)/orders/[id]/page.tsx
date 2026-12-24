@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AuthImage from '@/components/AuthImage';
@@ -14,7 +15,7 @@ import { printReport } from '@/lib/pdf';
 
 const chip = (s: string) => <span className={'chip ' + (STATUS_CHIP[s] || '')}>{s}</span>;
 
-export default function OrderPage({ params }: { params: { id: string } }) {
+export default function OrderPage() { const params = useParams<{ id: string }>();
   const id = params.id; const lk = useLookups(['workshops', 'projects', 'suppliers', 'users']);
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState('');
   const [edit, setEdit] = useState<{ ws: string; note: string; lines: Line[] } | null>(null);

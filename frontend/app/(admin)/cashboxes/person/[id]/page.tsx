@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -9,7 +10,7 @@ import { Bal, pick, usePeriodBar } from '@/lib/periodbar';
 
 const KIND: Record<string, string> = { received: 'Pul alyndy', purchase: 'Satyn alyş', payment: 'Üpjünçä töleg', advance: 'Awans', expense: 'Goşmaça / hyzmat' };
 
-export default function BuyerPage({ params }: { params: { id: string } }) {
+export default function BuyerPage() { const params = useParams<{ id: string }>();
   const pb = usePeriodBar('month'); const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [tab, setTab] = useState<'items' | 'ledger'>('items');
   useEffect(() => { setD(null); api(`/cashboxes/person/${params.id}` + pb.query()).then(setD).catch(e => setErr(e.message)); }, [params.id, pb.from, pb.to]);
   if (err && !d) return <div className="error">{err}</div>;

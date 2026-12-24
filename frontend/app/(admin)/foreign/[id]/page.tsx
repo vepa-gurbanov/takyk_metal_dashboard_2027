@@ -1,4 +1,5 @@
 'use client';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DataTable from '@/components/DataTable';
@@ -11,7 +12,7 @@ import { Money, moneyText } from '@/lib/period';
 import { Bal } from '@/lib/periodbar';
 import { printReport } from '@/lib/pdf';
 
-export default function ForeignOrder({ params }: { params: { id: string } }) {
+export default function ForeignOrder() { const params = useParams<{ id: string }>();
   const id = params.id; const lk = useLookups(['workshops', 'projects', 'users']);
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [facs, setFacs] = useState<any[]>([]);
   const [line, setLine] = useState<any | null>(null); const [pay, setPay] = useState<any | null>(null); const [al, setAl] = useState<any | null>(null); const [head, setHead] = useState<any | null>(null);
